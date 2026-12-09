@@ -23,7 +23,7 @@ import io
 
 #版本号唯一来源:version.py(界面 .ui 里只保留 %VERSION% / %BUILD_DATE% 占位符)
 from version import APP_VERSION, BUILD_DATE, apply_tokens
-#界面长文本来源:texts/*.json(如关于页正文),.ui 里只留 %ABOUT_BODY% 占位符
+#界面长文本来源:texts/about.md(Markdown),由 Qt 渲染
 import ui_text
 
 # PyInstaller -w(无控制台)打包后 sys.stdout/stderr 为 None,
@@ -37,10 +37,10 @@ bin_dir = os.path.join(os.path.dirname(__file__),'bin')
 
 
 def load_ui(ui_path, widget):
-    """加载 .ui 到 widget:先把 %VERSION% / %BUILD_DATE% / %ABOUT_BODY% 等
-    占位符替换成实际内容,使版本号与长文本各自有唯一来源,不必手改 .ui。"""
+    """加载 .ui 到 widget:先把 %VERSION% / %BUILD_DATE% 占位符替换成实际值,
+    使界面上的版本号统一来自 version.py,不必手工改 .ui。"""
     with open(ui_path, encoding='utf-8') as f:
-        xml = apply_tokens(f.read(), ui_text.token_map())
+        xml = apply_tokens(f.read())
     uic.loadUi(io.StringIO(xml), widget)
 
 #点名文件目录
@@ -532,6 +532,8 @@ class about(QWidget):
     def __init__(self):
         super().__init__()
         load_ui(bin_dir + '/about.ui', self)
+        #正文来自 texts/about.md(Markdown),用真实字体交给 Qt 渲染
+        self.textBrowser.setMarkdown(ui_text.about_markdown())
         self.setObjectName('about')
 class settings(QWidget):
     def loadtext(self):

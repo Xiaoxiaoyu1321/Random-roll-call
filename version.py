@@ -38,12 +38,8 @@ BUILD_DATE = _build_date()
 TOKENS = {"%VERSION%": APP_VERSION, "%BUILD_DATE%": BUILD_DATE}
 
 
-def apply_tokens(text, extra=None):
-    """把 .ui 文本里的版本占位符替换成实际值。
-
-    extra 用于追加其它占位符(如 %ABOUT_BODY%),默认不传。
-    """
-    tokens = TOKENS if not extra else dict(TOKENS, **extra)
-    for token, value in tokens.items():
+def apply_tokens(text):
+    """把界面文本里的版本占位符替换成实际值。"""
+    for token, value in TOKENS.items():
         text = text.replace(token, value)
     return text

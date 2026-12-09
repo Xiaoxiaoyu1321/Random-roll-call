@@ -79,9 +79,6 @@
      <pointsize>16</pointsize>
     </font>
    </property>
-   <property name="html">
-    <string>%ABOUT_BODY%</string>
-   </property>
   </widget>
  </widget>
  <customwidgets>

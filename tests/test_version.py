@@ -14,12 +14,10 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_DIR)
 
 import version  # noqa: E402
-import ui_text  # noqa: E402
-
-ABOUT_TEXT = os.path.join(PROJECT_DIR, 'texts', 'about.json')
 
 UI_DIR = os.path.join(PROJECT_DIR, 'bin')
 INSTALLER_DIR = os.path.join(PROJECT_DIR, 'Installer')
+ABOUT_TEXT = os.path.join(PROJECT_DIR, 'texts', 'about.md')
 
 # 三段式版本号形状;.ui 里的 ui version="4.0"、HTML 4.0 只有两段,不会误报
 TRIPLE_VERSION = re.compile(r'\d+\.\d+\.\d+')
@@ -48,13 +46,12 @@ class VersionSourceTests(unittest.TestCase):
             )
 
     def test_ui_files_use_tokens(self):
-        # 关于页正文已外置到 texts/about.json,版本号占位符在那边
-        about = read_text(os.path.join(UI_DIR, 'about.ui'))
-        self.assertIn('%ABOUT_BODY%', about, '关于页正文应使用 %ABOUT_BODY% 占位符')
-        self.assertIn('%VERSION%', read_text(ABOUT_TEXT), 'about.json 的更新日志标题应使用 %VERSION%')
         main = read_text(os.path.join(UI_DIR, 'main.ui'))
         self.assertIn('%VERSION%', main, '主界面标题应使用 %VERSION% 占位符')
         self.assertIn('%BUILD_DATE%', main, '主界面标题应使用 %BUILD_DATE% 占位符')
+        # 关于页正文已外置到 texts/about.md,版本占位符在那边
+        self.assertIn('%VERSION%', read_text(ABOUT_TEXT),
+                      'texts/about.md 的更新日志标题应使用 %VERSION%')
 
     def test_tokens_are_replaced(self):
         rendered = version.apply_tokens('随机点名-V%VERSION%(编译日期 %BUILD_DATE%)')
@@ -66,11 +63,9 @@ class VersionSourceTests(unittest.TestCase):
     def test_rendered_ui_matches_version(self):
         """真实 .ui 替换后应出现当前版本号,且一个占位符都不剩。"""
         for name in ('main.ui', 'about.ui'):
-            rendered = version.apply_tokens(
-                read_text(os.path.join(UI_DIR, name)), ui_text.token_map())
+            rendered = version.apply_tokens(read_text(os.path.join(UI_DIR, name)))
             self.assertNotIn('%VERSION%', rendered, f'{name} 仍残留 %VERSION%')
             self.assertNotIn('%BUILD_DATE%', rendered, f'{name} 仍残留 %BUILD_DATE%')
-            self.assertNotIn('%ABOUT_BODY%', rendered, f'{name} 仍残留 %ABOUT_BODY%')
             if name == 'about.ui':
                 self.assertIn('版本：' + version.APP_VERSION, rendered)
 
