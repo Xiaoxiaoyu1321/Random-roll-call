@@ -19,6 +19,14 @@ import secrets
 import numpy as np
 import webbrowser
 import base64
+import io
+
+#版本号唯一来源:version.py(界面 .ui 里只保留 %VERSION% / %BUILD_DATE% 占位符)
+from version import APP_VERSION, BUILD_DATE, apply_tokens
+#界面长文本来源:texts/about.md(Markdown),由 Qt 渲染
+import ui_text
+#隐藏入口的点击计数(关于页 -> 统计页)
+import easter_egg
 
 # PyInstaller -w(无控制台)打包后 sys.stdout/stderr 为 None,
 # 裸 print 会抛 AttributeError 导致程序崩溃;这里重定向到空设备保护
@@ -28,6 +36,15 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, 'w', encoding='utf-8')
 #获取本地运行路径
 bin_dir = os.path.join(os.path.dirname(__file__),'bin')
+
+
+def load_ui(ui_path, widget):
+    """加载 .ui 到 widget:先把 %VERSION% / %BUILD_DATE% 占位符替换成实际值,
+    使界面上的版本号统一来自 version.py,不必手工改 .ui。"""
+    with open(ui_path, encoding='utf-8') as f:
+        xml = apply_tokens(f.read())
+    uic.loadUi(io.StringIO(xml), widget)
+
 #点名文件目录
 #数据文件(名单/配置)固定放在程序所在目录,避免因启动目录不同而漂移
 if getattr(sys, 'frozen', False):
@@ -408,7 +425,7 @@ class MainWindow(QMainWindow): #主功能实现窗口
     def __init__(self):
         super(MainWindow, self).__init__()
         #加载.ui 文件
-        uic.loadUi(bin_dir + '/main.ui',self)
+        load_ui(bin_dir + '/main.ui', self)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint) #禁用最大化按钮
         #设置/固定宽度
         self.setFixedSize(self.width(), self.height()) #固定宽度和高度
@@ -514,10 +531,31 @@ class MainWindow(QMainWindow): #主功能实现窗口
         #random.shuffle(name_list)
         print('刷新结束')
 class about(QWidget):
+    #隐藏入口:标题点 10 次 + 版本行点 5 次 后请求打开统计页
+    statisticsRequested = pyqtSignal()
+    TITLE_CLICKS = 10
+    VERSION_CLICKS = 5
+
     def __init__(self):
         super().__init__()
-        uic.loadUi(bin_dir + '/about.ui',self) 
+        load_ui(bin_dir + '/about.ui', self)
+        #正文来自 texts/about.md(Markdown),交给 Qt 渲染
+        self.textBrowser.setMarkdown(ui_text.about_markdown())
+        self._gesture = easter_egg.ClickSequence(self.TITLE_CLICKS, self.VERSION_CLICKS)
+        #QLabel 本身不处理鼠标,用事件过滤器数点击次数
+        self.label.installEventFilter(self)
+        self.label_2.installEventFilter(self)
         self.setObjectName('about')
+
+    def eventFilter(self, obj, event):
+        if event.type() == QtCore.QEvent.MouseButtonRelease:
+            if obj is self.label:
+                self._gesture.hit_first()
+            elif obj is self.label_2 and self._gesture.hit_second():
+                self.statisticsRequested.emit()
+        return super().eventFilter(obj, event)
+
+
 class settings(QWidget):
     def loadtext(self):
         for i in name_list:
@@ -541,7 +579,7 @@ class settings(QWidget):
         self.saveButton.setEnabled(True)
     def __init__(self):
         super().__init__()
-        uic.loadUi(bin_dir + '/settings.ui',self) 
+        load_ui(bin_dir + '/settings.ui', self)
         self.setObjectName('settings')
         
         #查找对象
@@ -671,9 +709,10 @@ class WelcomeWindow(FluentWindow): #多合一窗口
         self.aboutInterface = about()
         self.addSubInterface(self.aboutInterface,icon=FIF.INFO,text='关于',position=NavigationItemPosition.BOTTOM)
 
-        #添加 统计 作为子窗口
+        #统计页:不放进侧边栏(不可直接访问),只能由关于页的隐藏手势打开
         self.statisticsInterface = StatisticsPage()
-        self.addSubInterface(self.statisticsInterface,icon=FIF.HISTORY,text='统计',position=NavigationItemPosition.BOTTOM)
+        self.stackedWidget.addWidget(self.statisticsInterface)
+        self.aboutInterface.statisticsRequested.connect(self.open_statistics)
                 
         
         #标题栏定制
@@ -697,6 +736,10 @@ class WelcomeWindow(FluentWindow): #多合一窗口
         mWindow.hide()
         SEEWO_Tool.showMessage('窗口已最小化到托盘')
         a0.ignore()
+    def open_statistics(self):
+        """打开统计页:侧边栏没有入口,只由关于页隐藏手势触发"""
+        self.statisticsInterface.load_stats()
+        self.switchTo(self.statisticsInterface)
     def author_button_do(self):
         webbrowser.open('https://github.com/Xiaoxiaoyu1321')
     def software_info_button_do(self):

@@ -144,6 +144,54 @@ class GuiSmokeTest(unittest.TestCase):
         page.refresh_button.click()
         self.assertEqual(page.table.rowCount(), 2)
 
+    def test_statistics_not_in_sidebar(self):
+        """统计页不再出现在侧边栏,但仍挂在窗口堆叠里"""
+        main.mWindow = main.WelcomeWindow()
+        win = main.mWindow
+        self.assertIsNotNone(win.statisticsInterface)
+        self.assertNotIn('statistics', win.navigationInterface.panel.items,
+                         '侧边栏不应再有统计入口')
+        self.assertGreaterEqual(win.stackedWidget.indexOf(win.statisticsInterface), 0,
+                                '统计页应仍在窗口堆叠中')
+
+    def test_hidden_gesture_opens_statistics(self):
+        """关于页:标题点 10 次 + 版本行点 5 次 打开统计页"""
+        main.mWindow = main.WelcomeWindow()
+        win = main.mWindow
+        page = win.aboutInterface
+        win.switchTo(page)
+        self.app.processEvents()
+
+        for _ in range(10):
+            QTest.mouseClick(page.label, Qt.LeftButton)
+        for _ in range(4):
+            QTest.mouseClick(page.label_2, Qt.LeftButton)
+        self.app.processEvents()
+        self.assertIsNot(win.stackedWidget.currentWidget(), win.statisticsInterface,
+                         '只点 4 次版本行不应打开统计页')
+
+        QTest.mouseClick(page.label_2, Qt.LeftButton)
+        self.app.processEvents()
+        self.assertIs(win.stackedWidget.currentWidget(), win.statisticsInterface,
+                      '第 5 次点版本行应打开统计页')
+
+    def test_hidden_gesture_order_matters(self):
+        """先点版本行不会解锁,进度直接清零"""
+        main.mWindow = main.WelcomeWindow()
+        win = main.mWindow
+        page = win.aboutInterface
+        win.switchTo(page)
+        self.app.processEvents()
+
+        for _ in range(5):
+            QTest.mouseClick(page.label_2, Qt.LeftButton)
+        for _ in range(10):
+            QTest.mouseClick(page.label, Qt.LeftButton)
+        self.app.processEvents()
+        self.assertIsNot(win.stackedWidget.currentWidget(), win.statisticsInterface,
+                         '顺序错误不应打开统计页')
+        self.assertEqual(page._gesture.progress, (10, 0), '第一段达成后第二段应重新计数')
+
     def test_floating_ball_click_opens_window(self):
         """短按(<0.5s)视为点击,应打开主窗口"""
         main.mWindow = main.WelcomeWindow()
