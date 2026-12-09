@@ -31,7 +31,7 @@ jobs:
 
       - name: Build with PyInstaller
         run: |
-          pyinstaller -w -F --icon "./bin/icon.ico" --add-data "bin:bin" --contents-directory . --collect-all qfluentwidgets --hidden-import pystray._win32 main.py
+          pyinstaller -w -F --icon "./bin/icon.ico" --add-data "bin:bin" --add-data "texts:texts" --contents-directory . --collect-all qfluentwidgets --hidden-import pystray._win32 main.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -64,7 +64,7 @@ jobs:
       - name: Build with PyInstaller
         run: |
           # macOS 上 PyInstaller 的 --icon 需要 .icns(仓库只有 .ico),故不指定图标
-          pyinstaller -w -F --add-data "bin:bin" --contents-directory . --collect-all qfluentwidgets --hidden-import pystray._darwin main.py
+          pyinstaller -w -F --add-data "bin:bin" --add-data "texts:texts" --contents-directory . --collect-all qfluentwidgets --hidden-import pystray._darwin main.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
