@@ -21,7 +21,7 @@
     <ROW Property="ProductCode" Value="1033:{AB98C7B6-DA87-4ED0-A0A1-F1C6187F36A5} 2052:{AB98C7B6-DA87-4ED0-A0A1-F1C6187F36A5} " Type="16"/>
     <ROW Property="ProductLanguage" Value="1033"/>
     <ROW Property="ProductName" Value="随机点名"/>
-    <ROW Property="ProductVersion" Value="2.3.0" Options="32"/>
+    <ROW Property="ProductVersion" Value="2.4.0" Options="32"/>
     <ROW Property="SecureCustomProperties" Value="OLDPRODUCTS;AI_NEWERPRODUCTFOUND;AI_SETUPEXEPATH;SETUPEXEDIR"/>
     <ROW Property="UpgradeCode" Value="{3FC64D7B-E7EF-49DA-BD7D-88CC3CEF9C84}"/>
     <ROW Property="WindowsType9X" MultiBuildValue="DefaultBuild:Windows 9x/ME" ValueLocId="-"/>

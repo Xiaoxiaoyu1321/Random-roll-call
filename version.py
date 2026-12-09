@@ -16,7 +16,7 @@ import sys
 import datetime
 
 #: 软件版本号(界面与安装包都以它为唯一来源)
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.4.0"
 
 
 def _build_date():
