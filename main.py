@@ -19,6 +19,10 @@ import secrets
 import numpy as np
 import webbrowser
 import base64
+import io
+
+#版本号唯一来源:version.py(界面 .ui 里只保留 %VERSION% / %BUILD_DATE% 占位符)
+from version import APP_VERSION, BUILD_DATE, apply_tokens
 
 # PyInstaller -w(无控制台)打包后 sys.stdout/stderr 为 None,
 # 裸 print 会抛 AttributeError 导致程序崩溃;这里重定向到空设备保护
@@ -28,6 +32,15 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, 'w', encoding='utf-8')
 #获取本地运行路径
 bin_dir = os.path.join(os.path.dirname(__file__),'bin')
+
+
+def load_ui(ui_path, widget):
+    """加载 .ui 到 widget:先替换 %VERSION% / %BUILD_DATE% 占位符,
+    使界面上的版本号统一来自 version.py,不必手工改 .ui。"""
+    with open(ui_path, encoding='utf-8') as f:
+        xml = apply_tokens(f.read())
+    uic.loadUi(io.StringIO(xml), widget)
+
 #点名文件目录
 #数据文件(名单/配置)固定放在程序所在目录,避免因启动目录不同而漂移
 if getattr(sys, 'frozen', False):
@@ -408,7 +421,7 @@ class MainWindow(QMainWindow): #主功能实现窗口
     def __init__(self):
         super(MainWindow, self).__init__()
         #加载.ui 文件
-        uic.loadUi(bin_dir + '/main.ui',self)
+        load_ui(bin_dir + '/main.ui', self)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint) #禁用最大化按钮
         #设置/固定宽度
         self.setFixedSize(self.width(), self.height()) #固定宽度和高度
@@ -516,7 +529,7 @@ class MainWindow(QMainWindow): #主功能实现窗口
 class about(QWidget):
     def __init__(self):
         super().__init__()
-        uic.loadUi(bin_dir + '/about.ui',self) 
+        load_ui(bin_dir + '/about.ui', self)
         self.setObjectName('about')
 class settings(QWidget):
     def loadtext(self):
@@ -541,7 +554,7 @@ class settings(QWidget):
         self.saveButton.setEnabled(True)
     def __init__(self):
         super().__init__()
-        uic.loadUi(bin_dir + '/settings.ui',self) 
+        load_ui(bin_dir + '/settings.ui', self)
         self.setObjectName('settings')
         
         #查找对象

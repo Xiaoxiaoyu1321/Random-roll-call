@@ -25,6 +25,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
+      - name: Set build date
+        shell: bash
+        run: echo "ROLLCALL_BUILD_DATE=$(date -u +%Y.%m.%d)" >> "$GITHUB_ENV"
+
       - name: Build with PyInstaller
         run: |
           pyinstaller -w -F --icon "./bin/icon.ico" --add-data "bin:bin" --contents-directory . --collect-all qfluentwidgets --hidden-import pystray._win32 main.py
@@ -52,6 +56,10 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           pip3 install -r requirements.txt pyinstaller
+
+      - name: Set build date
+        shell: bash
+        run: echo "ROLLCALL_BUILD_DATE=$(date -u +%Y.%m.%d)" >> "$GITHUB_ENV"
 
       - name: Build with PyInstaller
         run: |
